@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yahtzee Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 10px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #4a90e2;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #4a90e2;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5em;
+            }
+        }
+
+        .round-info {
+            font-size: 1.2em;
+            color: #ffd700;
+        }
+
+        @media (max-width: 768px) {
+            .round-info {
+                font-size: 1em;
+            }
+        }
+
+        .scorecard {
+            border: 2px solid #4a90e2;
+            padding: 15px;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .scorecard-title {
+            text-align: center;
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            color: #ffd700;
+        }
+
+        .scorecard-sections {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .scorecard-sections {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+        }
+
+        .scorecard-section {
+            border: 1px solid #4a90e2;
+            padding: 10px;
+        }
+
+        .scorecard-section h3 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #4a90e2;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px;
+            border-bottom: 1px solid rgba(74, 144, 226, 0.3);
+            font-size: 0.95em;
+        }
+
+        @media (max-width: 768px) {
+            .score-row {
+                font-size: 0.85em;
+                padding: 4px;
+            }
+        }
+
+        .score-row:last-child {
+            border-bottom: none;
+        }
+
+        .score-value {
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .score-totals {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 2px solid #4a90e2;
+            text-align: center;
+            font-size: 1.1em;
+        }
+
+        .dice-area {
+            border: 2px solid #4a90e2;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .dice-info {
+            text-align: center;
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+
+        .dice-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 768px) {
+            .dice-container {
+                gap: 10px;
+            }
+        }
+
+        .die-wrapper {
+            text-align: center;
+        }
+
+        .die {
+            background: #fff;
+            color: #000;
+            border: 2px solid #333;
+            border-radius: 5px;
+            padding: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: pre;
+            line-height: 1.2;
+            font-family: 'Courier New', monospace;
+            width: 90px;
+            height: 90px;
+            min-width: 90px;
+            min-height: 90px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            text-align: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .die-content {
+            transition: transform 0.1s ease-out;
+        }
+
+        @keyframes slotSpin {
+            0% { transform: translateY(-100%); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(100%); opacity: 0; }
+        }
+
+        .die-spinning .die-content {
+            animation: slotSpin 0.15s linear infinite;
+        }
+
+        @media (max-width: 768px) {
+            .die {
+                width: 70px;
+                height: 70px;
+                min-width: 70px;
+                min-height: 70px;
+                padding: 6px;
+                font-size: 0.7em;
+                line-height: 1.1;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .die {
+                width: 55px;
+                height: 55px;
+                min-width: 55px;
+                min-height: 55px;
+                padding: 4px;
+                font-size: 0.6em;
+                line-height: 1;
+            }
+        }
+
+        .die:hover {
+            background: #f0f0f0;
+        }
+
+        .die.held {
+            background: #90EE90;
+            border-color: #006400;
+        }
+
+        .die-label {
+            margin-top: 5px;
+            font-size: 0.9em;
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            background: #4a90e2;
+            color: #fff;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            border-radius: 5px;
+            margin: 0 10px;
+            transition: all 0.3s;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media (max-width: 768px) {
+            .btn {
+                padding: 10px 20px;
+                font-size: 1em;
+                margin: 5px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .btn {
+                padding: 8px 15px;
+                font-size: 0.9em;
+                margin: 3px;
+                display: block;
+                width: 100%;
+                max-width: 300px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+
+        .btn:hover {
+            background: #357abd;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-score {
+            background: #ffd700;
+            color: #000;
+            font-weight: bold;
+        }
+
+        .btn-score:hover {
+            background: #ffed4e;
+        }
+
+        .roll-history {
+            border: 2px solid #4a90e2;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .roll-history {
+                padding: 10px;
+            }
+        }
+
+        .roll-history h3 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #4a90e2;
+        }
+
+        .history-item {
+            padding: 5px;
+            border-bottom: 1px solid rgba(74, 144, 226, 0.3);
+            font-size: 0.9em;
+            word-break: break-word;
+        }
+
+        @media (max-width: 768px) {
+            .history-item {
+                font-size: 0.8em;
+                padding: 3px;
+            }
+        }
+
+        /* Modal for scoring options */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1a1a2e;
+            border: 3px solid #4a90e2;
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 0 30px rgba(74, 144, 226, 0.5);
+        }
+
+        @media (max-width: 768px) {
+            .modal-content {
+                padding: 20px;
+                max-width: 90vw;
+                max-height: 85vh;
+                margin: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .modal-content {
+                padding: 15px;
+                max-width: 95vw;
+            }
+        }
+
+        .modal-title {
+            text-align: center;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #ffd700;
+        }
+
+        .modal-section {
+            margin-bottom: 20px;
+        }
+
+        .modal-section h4 {
+            color: #4a90e2;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #4a90e2;
+            padding-bottom: 5px;
+        }
+
+        .option-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(74, 144, 226, 0.2);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media (max-width: 768px) {
+            .option-item {
+                padding: 12px 8px;
+                font-size: 0.9em;
+            }
+        }
+
+        .option-item:hover {
+            background: rgba(74, 144, 226, 0.4);
+            transform: translateX(5px);
+        }
+
+        .option-score {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .game-complete {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.5em;
+            color: #ffd700;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Main Game Screen -->
+        <div id="gameScreen">
+            <div class="header">
+                <h1>🎲 YAHTZEE 🎲</h1>
+                <div class="round-info" id="roundInfo">Round 1/13</div>
+            </div>
+
+            <div class="scorecard">
+                <div class="scorecard-title">SCORECARD</div>
+                <div class="scorecard-sections">
+                    <div class="scorecard-section">
+                        <h3>UPPER SECTION</h3>
+                        <div id="upperSection"></div>
+                        <div class="score-totals">
+                            <div>Upper Total: <span class="score-value" id="upperTotal">0</span></div>
+                            <div>Bonus (≥63): <span class="score-value" id="bonus">0</span></div>
+                        </div>
+                    </div>
+                    <div class="scorecard-section">
+                        <h3>LOWER SECTION</h3>
+                        <div id="lowerSection"></div>
+                        <div class="score-totals">
+                            <div>Lower Total: <span class="score-value" id="lowerTotal">0</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="score-totals" style="font-size: 1.3em; margin-top: 15px;">
+                    GRAND TOTAL: <span class="score-value" id="grandTotal">0</span>
+                </div>
+            </div>
+
+            <div class="dice-area">
+                <div class="dice-info" id="diceInfo">Click "Roll Dice" to start!</div>
+                <div class="dice-container" id="diceContainer"></div>
+                <div class="controls">
+                    <button class="btn" id="rollBtn" onclick="rollDice()">Roll Dice</button>
+                    <button class="btn btn-score" id="scoreBtn" onclick="showScoringOptions()" disabled>Choose Category</button>
+                </div>
+            </div>
+
+            <div class="roll-history">
+                <h3>ROLL HISTORY</h3>
+                <div id="historyContainer">
+                    <div class="history-item">Roll 1: ---</div>
+                    <div class="history-item">Roll 2: ---</div>
+                    <div class="history-item">Roll 3: ---</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scoring Options Modal -->
+        <div id="scoringModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-title">🎯 AVAILABLE SCORING OPTIONS 🎯</div>
+                <div id="modalUpperSection" class="modal-section"></div>
+                <div id="modalLowerSection" class="modal-section"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Constants
+        const MAX_ROLLS_PER_ROUND = 3;
+        
+        // Empty die emoticons (width 5-7 characters)
+        const emptyDieEmoticons = [
+            "(ಠ ಠ)", "(¬▂¬)", "(⊙.☉)", "⊜_⊜", "(⊙_◎)", "(´･_･`)", 
+            "(゜-゜)", "ಠಿ_ಠ", "(;¬_¬)", "ↁ_ↁ", "ಡ_ಡ", "(•̪●)",
+            "[O.o]", "๏̯̃๏", "(°ロ°)", "(・_・)", "(⊙_⊙)", "(¬_¬)",
+            "(◔_◔)", "(°_°)"
+        ];
+        
+        // Game State
+        let gameState = {
+            mode: 'hold', // 'hold' or 'reroll'
+            round: 1,
+            rollNumber: 0,
+            dice: [0, 0, 0, 0, 0],
+            held: [false, false, false, false, false],
+            rollHistory: [],
+            emptyDieFaces: [], // Store random emoticons for each die
+            scorecard: {
+                ones: null, twos: null, threes: null, fours: null, fives: null, sixes: null,
+                three_kind: null, four_kind: null, full_house: null,
+                small_straight: null, large_straight: null, yahtzee: null, chance: null
+            }
+        };
+        
+        // Initialize random empty die faces with animation
+        function initializeEmptyDieFaces() {
+            // Calculate final emoticons
+            const finalEmoticons = [];
+            for (let i = 0; i < 5; i++) {
+                const randomEmoticon = emptyDieEmoticons[Math.floor(Math.random() * emptyDieEmoticons.length)];
+                finalEmoticons.push(randomEmoticon);
+            }
+            
+            // Initialize with placeholder emoticons
+            gameState.emptyDieFaces = finalEmoticons.slice();
+            
+            // Update display first to get the die elements
+            updateDiceDisplay();
+            
+            // Small delay to ensure DOM is ready
+            setTimeout(() => {
+                // Animate each die with slot machine effect
+                const diceElements = document.querySelectorAll('.die');
+                diceElements.forEach((dieElement, index) => {
+                    if (gameState.dice[index] === 0) {
+                        // Delay each die slightly for a cascading effect
+                        setTimeout(() => {
+                            animateSlotMachine(
+                                dieElement,
+                                () => `       \n${emptyDieEmoticons[Math.floor(Math.random() * emptyDieEmoticons.length)]}\n       `,
+                                () => {
+                                    gameState.emptyDieFaces[index] = finalEmoticons[index];
+                                    return `       \n${finalEmoticons[index]}\n       `;
+                                },
+                                1000
+                            );
+                        }, index * 100); // 100ms delay between each die
+                    }
+                });
+            }, 50); // Small delay for DOM to be ready
+        }
+
+        // Die face ASCII art
+        function getDieFace(value) {
+            const faces = {
+                1: ["       ", "   ●   ", "       "],
+                2: ["●      ", "       ", "      ●"],
+                3: ["●      ", "   ●   ", "      ●"],
+                4: ["●     ●", "       ", "●     ●"],
+                5: ["●     ●", "   ●   ", "●     ●"],
+                6: ["●     ●", "●     ●", "●     ●"]
+            };
+            return faces[value] || ["       ", "       ", "       "];
+        }
+
+        // Scoring Functions
+        function calculateUpperSection(dice, number) {
+            return dice.filter(d => d === number).reduce((a, b) => a + b, 0);
+        }
+
+        function calculateThreeOfKind(dice) {
+            const counts = {};
+            dice.forEach(d => counts[d] = (counts[d] || 0) + 1);
+            return Object.values(counts).some(c => c >= 3) ? dice.reduce((a, b) => a + b, 0) : 0;
+        }
+
+        function calculateFourOfKind(dice) {
+            const counts = {};
+            dice.forEach(d => counts[d] = (counts[d] || 0) + 1);
+            return Object.values(counts).some(c => c >= 4) ? dice.reduce((a, b) => a + b, 0) : 0;
+        }
+
+        function calculateFullHouse(dice) {
+            const counts = {};
+            dice.forEach(d => counts[d] = (counts[d] || 0) + 1);
+            const sortedCounts = Object.values(counts).sort();
+            return sortedCounts.length === 2 && sortedCounts[0] === 2 && sortedCounts[1] === 3 ? 25 : 0;
+        }
+
+        function calculateSmallStraight(dice) {
+            const unique = new Set(dice);
+            const straights = [[1,2,3,4], [2,3,4,5], [3,4,5,6]];
+            return straights.some(s => s.every(n => unique.has(n))) ? 30 : 0;
+        }
+
+        function calculateLargeStraight(dice) {
+            const sorted = [...new Set(dice)].sort();
+            return (sorted.join('') === '12345' || sorted.join('') === '23456') ? 40 : 0;
+        }
+
+        function calculateYahtzee(dice) {
+            return new Set(dice).size === 1 ? 50 : 0;
+        }
+
+        function calculateChance(dice) {
+            return dice.reduce((a, b) => a + b, 0);
+        }
+
+        function calculateCategoryScore(dice, category) {
+            const scoreMap = {
+                ones: () => calculateUpperSection(dice, 1),
+                twos: () => calculateUpperSection(dice, 2),
+                threes: () => calculateUpperSection(dice, 3),
+                fours: () => calculateUpperSection(dice, 4),
+                fives: () => calculateUpperSection(dice, 5),
+                sixes: () => calculateUpperSection(dice, 6),
+                three_kind: () => calculateThreeOfKind(dice),
+                four_kind: () => calculateFourOfKind(dice),
+                full_house: () => calculateFullHouse(dice),
+                small_straight: () => calculateSmallStraight(dice),
+                large_straight: () => calculateLargeStraight(dice),
+                yahtzee: () => calculateYahtzee(dice),
+                chance: () => calculateChance(dice)
+            };
+            return scoreMap[category] ? scoreMap[category]() : 0;
+        }
+
+        const categoryDisplayNames = {
+            ones: 'Aces (1s)', twos: 'Twos (2s)', threes: 'Threes (3s)',
+            fours: 'Fours (4s)', fives: 'Fives (5s)', sixes: 'Sixes (6s)',
+            three_kind: 'Three of a Kind', four_kind: 'Four of a Kind',
+            full_house: 'Full House', small_straight: 'Small Straight',
+            large_straight: 'Large Straight', yahtzee: 'Yahtzee', chance: 'Chance'
+        };
+
+        // Dice Summary
+        function getDiceSummary(dice) {
+            if (dice.every(d => d === 0)) return "---";
+            
+            const counts = {};
+            dice.forEach(d => counts[d] = (counts[d] || 0) + 1);
+            const sortedCounts = Object.values(counts).sort().reverse();
+            const diceStr = dice.join('·'); // Don't sort - keep original positions
+            const total = dice.reduce((a, b) => a + b, 0);
+            
+            if (sortedCounts[0] === 5) return `${diceStr} | YAHTZEE! Sum:${total}`;
+            if (sortedCounts[0] === 4) return `${diceStr} | Four of a kind, Sum:${total}`;
+            if (sortedCounts[0] === 3) {
+                if (sortedCounts[1] === 2) return `${diceStr} | Full house, Sum:${total}`;
+                return `${diceStr} | Three of a kind, Sum:${total}`;
+            }
+            if (sortedCounts[0] === 2) {
+                if (sortedCounts[1] === 2) return `${diceStr} | Two pairs, Sum:${total}`;
+                return `${diceStr} | One pair, Sum:${total}`;
+            }
+            
+            const sorted = [...new Set(dice)].sort();
+            if (sorted.join('') === '12345' || sorted.join('') === '23456') {
+                return `${diceStr} | Large straight, Sum:${total}`;
+            }
+            if (sorted.length >= 4) {
+                for (let i = 0; i <= sorted.length - 4; i++) {
+                    if (sorted[i+3] - sorted[i] === 3) {
+                        return `${diceStr} | Small straight, Sum:${total}`;
+                    }
+                }
+            }
+            return `${diceStr} | No pairs, Sum:${total}`;
+        }
+
+        // UI Functions
+        function startGame() {
+            gameState.mode = 'hold'; // Always use hold mode
+            initializeEmptyDieFaces(); // Assign random emoticons to each die position
+            updateUI();
+        }
+
+        function updateUI() {
+            // Update round info
+            document.getElementById('roundInfo').textContent = `Round ${gameState.round}/13`;
+            
+            // Update scorecard
+            updateScorecard();
+            
+            // Update dice display
+            updateDiceDisplay();
+            
+            // Update roll history
+            updateRollHistory();
+            
+            // Update dice info
+            const rollsRemaining = MAX_ROLLS_PER_ROUND - gameState.rollNumber;
+            if (gameState.rollNumber === 0) {
+                document.getElementById('diceInfo').textContent = 'Click "Roll Dice" to start!';
+            } else {
+                document.getElementById('diceInfo').textContent = 
+                    `Roll ${gameState.rollNumber}/${MAX_ROLLS_PER_ROUND} (${rollsRemaining} rolls left)`;
+            }
+            
+            // Update buttons
+            document.getElementById('rollBtn').disabled = gameState.rollNumber >= MAX_ROLLS_PER_ROUND;
+            document.getElementById('scoreBtn').disabled = gameState.rollNumber === 0;
+        }
+
+        function updateScorecard() {
+            const upperCategories = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
+            const lowerCategories = ['three_kind', 'four_kind', 'full_house', 'small_straight', 
+                                      'large_straight', 'yahtzee', 'chance'];
+            
+            // Upper section
+            let upperHtml = '';
+            upperCategories.forEach(cat => {
+                const value = gameState.scorecard[cat];
+                const display = value !== null ? value : '---';
+                upperHtml += `<div class="score-row">
+                    <span>${categoryDisplayNames[cat]}</span>
+                    <span class="score-value">${display}</span>
+                </div>`;
+            });
+            document.getElementById('upperSection').innerHTML = upperHtml;
+            
+            // Lower section
+            let lowerHtml = '';
+            lowerCategories.forEach(cat => {
+                const value = gameState.scorecard[cat];
+                const display = value !== null ? value : '---';
+                lowerHtml += `<div class="score-row">
+                    <span>${categoryDisplayNames[cat]}</span>
+                    <span class="score-value">${display}</span>
+                </div>`;
+            });
+            document.getElementById('lowerSection').innerHTML = lowerHtml;
+            
+            // Calculate totals
+            const upperTotal = upperCategories
+                .filter(cat => gameState.scorecard[cat] !== null)
+                .reduce((sum, cat) => sum + gameState.scorecard[cat], 0);
+            const bonus = upperTotal >= 63 ? 35 : 0;
+            const lowerTotal = lowerCategories
+                .filter(cat => gameState.scorecard[cat] !== null)
+                .reduce((sum, cat) => sum + gameState.scorecard[cat], 0);
+            const grandTotal = upperTotal + bonus + lowerTotal;
+            
+            document.getElementById('upperTotal').textContent = upperTotal;
+            document.getElementById('bonus').textContent = bonus;
+            document.getElementById('lowerTotal').textContent = lowerTotal;
+            document.getElementById('grandTotal').textContent = grandTotal;
+        }
+
+        function updateDiceDisplay() {
+            const container = document.getElementById('diceContainer');
+            container.innerHTML = '';
+            
+            // Check if round is complete (all rolls used)
+            const roundComplete = gameState.rollNumber >= MAX_ROLLS_PER_ROUND;
+            
+            gameState.dice.forEach((value, index) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'die-wrapper';
+                
+                const die = document.createElement('div');
+                die.className = 'die';
+                
+                // If round is complete, show all dice in gray; otherwise show held state
+                if (roundComplete) {
+                    die.style.background = '#d3d3d3'; // Light gray
+                    die.style.borderColor = '#999';
+                } else if (gameState.held[index]) {
+                    die.classList.add('held');
+                }
+                
+                if (value > 0) {
+                    const face = getDieFace(value);
+                    const content = document.createElement('div');
+                    content.className = 'die-content';
+                    content.textContent = face.join('\n');
+                    die.appendChild(content);
+                    if (!roundComplete) {
+                        die.onclick = () => toggleDie(index);
+                    } else {
+                        die.style.cursor = 'default';
+                    }
+                } else {
+                    // Use the pre-assigned random emoticon for this die position
+                    const emoticon = gameState.emptyDieFaces[index] || '(°_°)';
+                    const content = document.createElement('div');
+                    content.className = 'die-content';
+                    content.textContent = `       \n${emoticon}\n       `;
+                    die.appendChild(content);
+                    die.style.cursor = 'pointer';
+                    // Easter egg: click empty die to spin the emoji
+                    die.onclick = () => spinEmoji(index, die);
+                }
+                
+                const label = document.createElement('div');
+                label.className = 'die-label';
+                label.textContent = `Pos ${index + 1}`;
+                
+                wrapper.appendChild(die);
+                wrapper.appendChild(label);
+                container.appendChild(wrapper);
+            });
+        }
+
+        function updateRollHistory() {
+            const container = document.getElementById('historyContainer');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < MAX_ROLLS_PER_ROUND; i++) {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.textContent = `Roll ${i + 1}: ${gameState.rollHistory[i] || '---'}`;
+                container.appendChild(item);
+            }
+        }
+
+        function toggleDie(index) {
+            if (gameState.rollNumber === 0 || gameState.rollNumber >= MAX_ROLLS_PER_ROUND) return;
+            
+            gameState.held[index] = !gameState.held[index];
+            
+            updateDiceDisplay();
+        }
+
+        // Easter egg: spin emoji animation when clicking empty die (slot machine style)
+        function spinEmoji(index, dieElement) {
+            // Prevent multiple clicks during animation
+            if (dieElement.classList.contains('die-spinning')) return;
+            
+            // Calculate a new final emoticon
+            const newEmoticon = emptyDieEmoticons[Math.floor(Math.random() * emptyDieEmoticons.length)];
+            
+            // Use the generic slot machine animation
+            animateSlotMachine(dieElement, () => {
+                // Generate random emoticon for each frame
+                return `       \n${emptyDieEmoticons[Math.floor(Math.random() * emptyDieEmoticons.length)]}\n       `;
+            }, () => {
+                // Final value
+                gameState.emptyDieFaces[index] = newEmoticon;
+                return `       \n${newEmoticon}\n       `;
+            });
+        }
+
+        // Generic slot machine animation function
+        function animateSlotMachine(dieElement, getRandomContent, getFinalContent, duration = 1000) {
+            // Prevent multiple animations
+            if (dieElement.classList.contains('die-spinning')) return;
+            
+            // Add spinning class for CSS animation
+            dieElement.classList.add('die-spinning');
+            
+            const slowDownStart = duration * 0.7; // When to start slowing down
+            
+            let startTime = Date.now();
+            let lastChangeTime = startTime;
+            const initialChangeDelay = 50; // Start fast
+            
+            const spinInterval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                const timeSinceLastChange = Date.now() - lastChangeTime;
+                
+                // Calculate delay - gets progressively slower
+                let changeDelay = initialChangeDelay;
+                if (elapsed > slowDownStart) {
+                    const slowDownProgress = (elapsed - slowDownStart) / (duration - slowDownStart);
+                    changeDelay = initialChangeDelay + (slowDownProgress * 200); // Slow down to 250ms
+                }
+                
+                // Change content if enough time has passed
+                if (timeSinceLastChange >= changeDelay) {
+                    const content = dieElement.querySelector('.die-content');
+                    if (content) {
+                        content.textContent = getRandomContent();
+                    }
+                    
+                    lastChangeTime = Date.now();
+                }
+                
+                // Stop spinning
+                if (elapsed >= duration) {
+                    clearInterval(spinInterval);
+                    dieElement.classList.remove('die-spinning');
+                    
+                    // Set the final content
+                    const content = dieElement.querySelector('.die-content');
+                    if (content) {
+                        content.textContent = getFinalContent();
+                    }
+                }
+            }, 10); // Check every 10ms
+        }
+
+        function rollDice() {
+            if (gameState.rollNumber >= MAX_ROLLS_PER_ROUND) return;
+            
+            // Disable buttons during animation
+            document.getElementById('rollBtn').disabled = true;
+            document.getElementById('scoreBtn').disabled = true;
+            
+            // Calculate final values
+            const finalDice = gameState.dice.map((die, index) => 
+                gameState.held[index] ? die : Math.floor(Math.random() * 6) + 1
+            );
+            
+            // Set temporary values first
+            gameState.dice = finalDice.slice();
+            updateDiceDisplay();
+            
+            // Animate each non-held die with slot machine effect
+            const diceElements = document.querySelectorAll('.die');
+            let animationsComplete = 0;
+            const dicesToAnimate = finalDice.filter((_, index) => !gameState.held[index]).length;
+            
+            diceElements.forEach((dieElement, index) => {
+                if (!gameState.held[index] && gameState.dice[index] > 0) {
+                    const finalValue = finalDice[index];
+                    
+                    animateSlotMachine(
+                        dieElement,
+                        () => {
+                            // Generate random die face
+                            const randomValue = Math.floor(Math.random() * 6) + 1;
+                            const face = getDieFace(randomValue);
+                            return face.join('\n');
+                        },
+                        () => {
+                            // Final die face
+                            gameState.dice[index] = finalValue;
+                            const face = getDieFace(finalValue);
+                            return face.join('\n');
+                        },
+                        800
+                    );
+                    
+                    // Track when animation completes
+                    setTimeout(() => {
+                        animationsComplete++;
+                        if (animationsComplete === dicesToAnimate) {
+                            // All animations complete
+                            gameState.rollNumber++;
+                            gameState.rollHistory[gameState.rollNumber - 1] = getDiceSummary(gameState.dice);
+                            updateUI();
+                        }
+                    }, 810); // Slightly after animation duration
+                }
+            });
+            
+            // If no dice to animate (all held), update immediately
+            if (dicesToAnimate === 0) {
+                gameState.rollNumber++;
+                gameState.rollHistory[gameState.rollNumber - 1] = getDiceSummary(gameState.dice);
+                updateUI();
+            }
+        }
+
+        function showScoringOptions() {
+            const modal = document.getElementById('scoringModal');
+            const upperSection = document.getElementById('modalUpperSection');
+            const lowerSection = document.getElementById('modalLowerSection');
+            
+            const upperCategories = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
+            const lowerCategories = ['three_kind', 'four_kind', 'full_house', 'small_straight', 
+                                      'large_straight', 'yahtzee', 'chance'];
+            
+            // Get available categories
+            const available = Object.keys(gameState.scorecard).filter(cat => 
+                gameState.scorecard[cat] === null
+            );
+            
+            const upperAvailable = upperCategories.filter(cat => available.includes(cat));
+            const lowerAvailable = lowerCategories.filter(cat => available.includes(cat));
+            
+            // Build upper section
+            if (upperAvailable.length > 0) {
+                upperSection.innerHTML = '<h4>UPPER SECTION</h4>';
+                upperAvailable.forEach(cat => {
+                    const score = calculateCategoryScore(gameState.dice, cat);
+                    const item = document.createElement('div');
+                    item.className = 'option-item';
+                    item.onclick = () => selectCategory(cat, score);
+                    item.innerHTML = `
+                        <span>${categoryDisplayNames[cat]}</span>
+                        <span class="option-score" style="${score === 0 ? 'color: #999;' : ''}">${score} points</span>
+                    `;
+                    upperSection.appendChild(item);
+                });
+            } else {
+                upperSection.innerHTML = '';
+            }
+            
+            // Build lower section
+            if (lowerAvailable.length > 0) {
+                lowerSection.innerHTML = '<h4>LOWER SECTION</h4>';
+                lowerAvailable.forEach(cat => {
+                    const score = calculateCategoryScore(gameState.dice, cat);
+                    const item = document.createElement('div');
+                    item.className = 'option-item';
+                    item.onclick = () => selectCategory(cat, score);
+                    item.innerHTML = `
+                        <span>${categoryDisplayNames[cat]}</span>
+                        <span class="option-score" style="${score === 0 ? 'color: #999;' : ''}">${score} points</span>
+                    `;
+                    lowerSection.appendChild(item);
+                });
+            } else {
+                lowerSection.innerHTML = '';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function selectCategory(category, score) {
+            const confirmed = confirm(
+                `Score ${score} points in '${categoryDisplayNames[category]}'?`
+            );
+            
+            if (confirmed) {
+                // Update scorecard
+                gameState.scorecard[category] = score;
+                
+                // Close modal
+                document.getElementById('scoringModal').classList.remove('active');
+                
+                // Update UI to show the scored category
+                updateUI();
+                
+                // Check if game is complete
+                const allFilled = Object.values(gameState.scorecard).every(v => v !== null);
+                
+                if (allFilled) {
+                    showGameComplete();
+                } else {
+                    // Next round - reset state
+                    gameState.round++;
+                    gameState.rollNumber = 0;
+                    gameState.dice = [0, 0, 0, 0, 0];
+                    gameState.held = [false, false, false, false, false];
+                    gameState.rollHistory = [];
+                    
+                    // Animate new emoticons for the next round
+                    initializeEmptyDieFaces();
+                    updateUI();
+                }
+            }
+        }
+
+        function showGameComplete() {
+            document.getElementById('gameScreen').innerHTML = `
+                <div class="game-complete">
+                    <h1>🎉 GAME COMPLETE! 🎉</h1>
+                    <p>Your final score: ${document.getElementById('grandTotal').textContent}</p>
+                    <button class="btn" onclick="location.reload()">Play Again</button>
+                </div>
+            `;
+            updateScorecard();
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('scoringModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+            }
+        });
+
+        // Initialize game on page load
+        startGame();
+    </script>
+</body>
+</html>

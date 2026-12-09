@@ -1,0 +1,17 @@
+{
+  "name": "yahtzee-tests",
+  "version": "1.0.0",
+  "description": "Automated tests for Yahtzee game",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug"
+  },
+  "keywords": ["yahtzee", "testing", "playwright"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  }
+}

@@ -1,0 +1,519 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Transitivity Learner</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.15.0/dist/tf.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: #e0e0e0; padding: 20px; }
+h1 { color: #7ec8e3; margin-bottom: 6px; }
+.subtitle { color: #888; margin-bottom: 24px; font-size: 0.95em; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1100px; }
+.panel { background: #16213e; border: 1px solid #2a2a4a; border-radius: 10px; padding: 20px; }
+.panel h2 { color: #a0c4ff; font-size: 1em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+.full-width { grid-column: 1 / -1; }
+
+/* Concept */
+.concept-box { background: #0f3460; border-left: 3px solid #7ec8e3; padding: 12px 16px; border-radius: 6px; margin-bottom: 12px; font-size: 0.9em; line-height: 1.6; }
+.highlight { color: #ffd700; font-weight: bold; }
+code { background: #0d0d1a; padding: 2px 6px; border-radius: 3px; font-family: monospace; color: #a0ffb0; font-size: 0.9em; }
+
+/* Controls */
+.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+button { background: #0f3460; color: #7ec8e3; border: 1px solid #7ec8e3; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 0.9em; transition: all 0.2s; }
+button:hover { background: #7ec8e3; color: #0f3460; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+button.danger { border-color: #ff6b6b; color: #ff6b6b; }
+button.danger:hover { background: #ff6b6b; color: #fff; }
+
+label { color: #aaa; font-size: 0.85em; }
+input[type=range] { width: 100px; }
+select { background: #0d0d1a; color: #e0e0e0; border: 1px solid #2a2a4a; padding: 6px 10px; border-radius: 5px; }
+
+#status { font-size: 0.85em; color: #aaa; margin-top: 8px; min-height: 20px; }
+.loss-good { color: #a0ffb0; }
+.loss-bad { color: #ff9999; }
+
+/* Number Line */
+#numberline-wrap { overflow-x: auto; }
+#numberline { display: flex; align-items: flex-end; gap: 4px; height: 180px; padding-top: 10px; min-width: 500px; }
+.num-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 28px; }
+.num-bar { width: 100%; background: #7ec8e3; border-radius: 3px 3px 0 0; transition: height 0.1s; min-height: 2px; }
+.num-bar.trained { background: #a0ffb0; }
+.num-label { font-size: 0.7em; color: #888; }
+.num-val { font-size: 0.6em; color: #666; }
+
+/* Training data */
+#training-pairs { display: flex; flex-wrap: wrap; gap: 6px; max-height: 100px; overflow-y: auto; }
+.pair-chip { background: #0f3460; border: 1px solid #2a2a4a; border-radius: 4px; padding: 2px 8px; font-size: 0.78em; font-family: monospace; color: #ccc; }
+
+/* Test panel */
+.test-row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+.test-row input[type=number] { width: 65px; background: #0d0d1a; color: #e0e0e0; border: 1px solid #2a2a4a; padding: 7px 10px; border-radius: 5px; font-size: 1.1em; text-align: center; }
+.test-result { font-size: 1.1em; padding: 6px 14px; border-radius: 6px; background: #0f3460; min-width: 120px; text-align: center; }
+.correct { color: #a0ffb0; border: 1px solid #a0ffb0; }
+.wrong { color: #ff9999; border: 1px solid #ff9999; }
+.neutral { color: #888; border: 1px solid #444; }
+
+/* Generalization test grid */
+#gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.gen-item { background: #0d0d1a; border-radius: 6px; padding: 8px 10px; font-size: 0.82em; text-align: center; border: 1px solid #2a2a4a; }
+.gen-item .pair { color: #aaa; margin-bottom: 4px; }
+.gen-item .pred { font-weight: bold; }
+.gen-item.ok { border-color: #a0ffb0; }
+.gen-item.bad { border-color: #ff9999; }
+.gen-item.untrained { border-color: #ffd700; }
+
+/* Loss chart */
+#loss-canvas { width: 100%; height: 120px; display: block; }
+
+/* Architecture viz */
+.arch-block { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-size: 0.85em; }
+.arch-node { background: #0f3460; border: 1px solid #7ec8e3; border-radius: 4px; padding: 4px 10px; color: #7ec8e3; font-family: monospace; }
+.arch-arrow { color: #555; }
+
+a.back { display: inline-block; margin-bottom: 20px; color: #7ec8e3; text-decoration: none; font-size: 0.9em; }
+a.back:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<a class="back" href="index.html">← Back to Minesweeper</a>
+
+<h1>🧠 Transitivity Learner</h1>
+<p class="subtitle">Can a neural network learn that 2 &lt; 15 when it was <em>only</em> trained on adjacent pairs like 2&lt;3, 3&lt;4 … ?</p>
+
+<div class="grid">
+
+  <!-- Concept -->
+  <div class="panel full-width">
+    <h2>The Experiment</h2>
+    <div class="concept-box">
+      <strong class="highlight">The key question:</strong> Transitivity says: if A&lt;B and B&lt;C then A&lt;C.
+      A classic NN trained on <code>(2,3)→&lt;</code> and <code>(3,4)→&lt;</code> can't deduce <code>(2,4)→&lt;</code> — it just memorises.
+      But if the model learns an <span class="highlight">order embedding</span> — a single number per input that acts as its "position" —
+      then transitivity is a <em>geometric consequence</em>, not a memorised fact.
+    </div>
+    <div class="concept-box">
+      <strong>Architecture:</strong> Each number 1–N gets one trainable weight: its <span class="highlight">embedding</span> (a position on a learned number line).
+      <br>Comparison: <code>predict(a,b) = sigmoid( emb[b] – emb[a] ) &gt; 0.5  →  a &lt; b</code>
+      <br>Loss (margin ranking): <code>L = max(0, 1 – (emb[b] – emb[a]))</code> for each training pair where <code>a &lt; b</code>
+      <br><br>
+      <strong>Training data:</strong> <span class="highlight">ONLY adjacent pairs</span> — <code>(1,2), (2,3), (3,4), …</code>
+      <br>
+      <strong>Test:</strong> Arbitrary pairs like <code>(2,15)</code>, <code>(1,19)</code>, <code>(10,3)</code> — <em>never seen during training</em>
+      <br><br>
+      <span class="highlight">Why it works:</span> If emb[1] &lt; emb[2] &lt; emb[3] &lt; … &lt; emb[N], then every comparison follows automatically.
+      The model doesn't learn <em>the rule</em> — it learns an <em>ordered representation</em> from which the rule is implicit.
+    </div>
+
+    <div class="arch-block">
+      <div class="arch-node">Input: number a</div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-node">Lookup emb[a]</div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-node">diff = emb[b] − emb[a]</div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-node">sigmoid(diff × 5)</div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-node">&gt;0.5 → a&lt;b</div>
+      <div class="arch-arrow">parallel:</div>
+      <div class="arch-node">Input: number b</div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-node">Lookup emb[b]</div>
+    </div>
+  </div>
+
+  <!-- Training Controls -->
+  <div class="panel">
+    <h2>Training</h2>
+    <div class="controls">
+      <label>Numbers: 1–<select id="nSelect">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="30">30</option>
+        <option value="50">50</option>
+      </select></label>
+      <label>Epochs: <select id="epochSelect">
+        <option value="200">200</option>
+        <option value="500" selected>500</option>
+        <option value="1000">1000</option>
+      </select></label>
+      <label>Speed: <input type="range" id="speedSlider" min="1" max="20" value="10"></label>
+    </div>
+    <div class="controls">
+      <button id="trainBtn" onclick="startTraining()">▶ Train</button>
+      <button id="stopBtn" onclick="stopTraining()" disabled>⏸ Stop</button>
+      <button class="danger" onclick="resetModel()">↺ Reset</button>
+    </div>
+    <div id="status">Press Train to begin.</div>
+
+    <br>
+    <canvas id="loss-canvas"></canvas>
+
+    <br>
+    <h2 style="margin-top:10px;">Training Pairs (adjacent only)</h2>
+    <div id="training-pairs"></div>
+  </div>
+
+  <!-- Embeddings -->
+  <div class="panel">
+    <h2>Learned Number Line (Embeddings)</h2>
+    <p style="font-size:0.8em;color:#888;margin-bottom:10px;">
+      Bar height = learned position. After training, bars should be strictly increasing left→right.
+      That means the model has learned an ordering → transitivity is free.
+    </p>
+    <div id="numberline-wrap">
+      <div id="numberline"></div>
+    </div>
+    <div style="margin-top:8px;font-size:0.8em;color:#888;">
+      <span style="color:#7ec8e3">■</span> Untrained &nbsp;
+      <span style="color:#a0ffb0">■</span> Trained (≥ margin satisfied) &nbsp;
+    </div>
+  </div>
+
+  <!-- Custom test -->
+  <div class="panel">
+    <h2>Test Any Pair</h2>
+    <p style="font-size:0.8em;color:#888;margin-bottom:12px;">Enter two numbers not adjacent — never seen during training.</p>
+    <div class="test-row">
+      <input type="number" id="testA" value="2" min="1">
+      <span style="font-size:1.2em;color:#888">vs</span>
+      <input type="number" id="testB" value="15" min="1">
+      <button onclick="testPair()">Predict</button>
+    </div>
+    <div id="test-result" class="test-result neutral">—</div>
+    <br>
+    <p style="font-size:0.78em;color:#666;">
+      Note: adjacent neighbours (e.g. 3 vs 4) <em>were</em> in training data.<br>
+      Non-adjacent pairs test true generalisation.
+    </p>
+  </div>
+
+  <!-- Generalization grid -->
+  <div class="panel full-width">
+    <h2>Generalisation Probe — Non-Adjacent Pairs</h2>
+    <p style="font-size:0.8em;color:#888;margin-bottom:12px;">
+      None of these pairs were in the training set. Gold border = non-adjacent (true test of transitivity).
+    </p>
+    <div id="gen-grid"></div>
+    <div style="margin-top:10px;font-size:0.8em;color:#888;">
+      <span style="border:1px solid #a0ffb0;padding:2px 6px;border-radius:3px;">correct</span> &nbsp;
+      <span style="border:1px solid #ff9999;padding:2px 6px;border-radius:3px;">wrong</span> &nbsp;
+      <span style="border:1px solid #ffd700;padding:2px 6px;border-radius:3px;">non-adjacent (key test)</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+let N = 20;
+let embeddings = null;
+let optimizer = null;
+let isTraining = false;
+let epochCount = 0;
+let lossHistory = [];
+let animFrame = null;
+let stepsPerFrame = 10;
+
+const MARGIN = 1.0;  // hinge margin: enforce emb[b] - emb[a] >= 1.0 for a < b
+
+// Probe pairs for generalisation display
+const PROBE_PAIRS = [
+  [1, 3], [2, 5], [1, 10], [3, 8], [5, 15], [2, 20], [1, 19],
+  [10, 15], [7, 14], [6, 20], [3, 18],
+  [5, 2], [10, 3], [15, 7], [20, 1], [8, 4]
+];
+
+// ── Model init ──────────────────────────────────────────────────────────────
+
+function initModel() {
+  if (embeddings) embeddings.dispose();
+  N = parseInt(document.getElementById('nSelect').value);
+  // Random init in [0,1] — no order baked in
+  embeddings = tf.variable(tf.randomUniform([N + 1], 0, 1), true, 'emb');
+  optimizer = tf.train.adam(0.05);
+  epochCount = 0;
+  lossHistory = [];
+  updateNumberLine();
+  renderProbes();
+  renderTrainingPairs();
+  document.getElementById('status').textContent = 'Model reset. Press Train.';
+  document.getElementById('status').className = '';
+}
+
+// ── Training data: only adjacent pairs ─────────────────────────────────────
+
+function getTrainingPairs() {
+  // Returns array of [a_idx, b_idx] where a < b (adjacent: b = a+1)
+  const pairs = [];
+  for (let i = 1; i < N; i++) {
+    pairs.push([i, i + 1]); // a < b
+  }
+  return pairs;
+}
+
+// ── Training step ───────────────────────────────────────────────────────────
+
+function trainStep() {
+  const pairs = getTrainingPairs();
+  // Build index tensors
+  const aIdxArr = pairs.map(p => p[0]);
+  const bIdxArr = pairs.map(p => p[1]);
+
+  return tf.tidy(() => {
+    let totalLoss;
+    optimizer.minimize(() => {
+      const aIdx = tf.tensor1d(aIdxArr, 'int32');
+      const bIdx = tf.tensor1d(bIdxArr, 'int32');
+      const aEmb = tf.gather(embeddings, aIdx); // shape [pairs]
+      const bEmb = tf.gather(embeddings, bIdx);
+      // Hinge loss: max(0, MARGIN - (bEmb - aEmb))
+      // For a < b: we want bEmb - aEmb >= MARGIN
+      const diff = tf.sub(bEmb, aEmb);        // should be positive + >= MARGIN
+      const hinge = tf.relu(tf.sub(MARGIN, diff)); // max(0, margin - diff)
+      const loss = tf.mean(hinge);
+      totalLoss = loss.dataSync()[0];
+      return loss;
+    });
+    return totalLoss;
+  });
+}
+
+// ── Training loop ───────────────────────────────────────────────────────────
+
+async function startTraining() {
+  if (isTraining) return;
+  if (!embeddings) initModel();
+  isTraining = true;
+  document.getElementById('trainBtn').disabled = true;
+  document.getElementById('stopBtn').disabled = false;
+
+  const maxEpochs = parseInt(document.getElementById('epochSelect').value);
+  stepsPerFrame = parseInt(document.getElementById('speedSlider').value);
+
+  const loop = async () => {
+    if (!isTraining || epochCount >= maxEpochs) {
+      stopTraining();
+      document.getElementById('status').textContent =
+        `Training complete. Epoch ${epochCount}/${maxEpochs} — Loss: ${lossHistory.at(-1)?.toFixed(4) ?? '—'}`;
+      document.getElementById('status').className = 'loss-good';
+      updateNumberLine();
+      renderProbes();
+      return;
+    }
+
+    for (let s = 0; s < stepsPerFrame && epochCount < maxEpochs; s++) {
+      const loss = trainStep();
+      lossHistory.push(loss);
+      epochCount++;
+    }
+
+    drawLossChart();
+    updateNumberLine();
+    renderProbes();
+
+    const lastLoss = lossHistory.at(-1);
+    const pct = Math.round(epochCount / maxEpochs * 100);
+    const statusEl = document.getElementById('status');
+    statusEl.textContent = `[${pct}%] Epoch ${epochCount}/${maxEpochs} — Loss: ${lastLoss?.toFixed(4)}`;
+    statusEl.className = lastLoss < 0.1 ? 'loss-good' : (lastLoss < 0.5 ? '' : 'loss-bad');
+
+    animFrame = requestAnimationFrame(loop);
+  };
+
+  loop();
+}
+
+function stopTraining() {
+  isTraining = false;
+  if (animFrame) cancelAnimationFrame(animFrame);
+  document.getElementById('trainBtn').disabled = false;
+  document.getElementById('stopBtn').disabled = true;
+}
+
+function resetModel() {
+  stopTraining();
+  initModel();
+}
+
+// ── Loss chart ──────────────────────────────────────────────────────────────
+
+function drawLossChart() {
+  const canvas = document.getElementById('loss-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth;
+  const H = 120;
+  canvas.width = W;
+  canvas.height = H;
+  ctx.fillStyle = '#0d0d1a';
+  ctx.fillRect(0, 0, W, H);
+
+  if (lossHistory.length < 2) return;
+
+  const maxLoss = Math.max(...lossHistory.slice(0, 5), 1);
+  ctx.strokeStyle = '#7ec8e3';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i < lossHistory.length; i++) {
+    const x = (i / (lossHistory.length - 1)) * W;
+    const y = H - (lossHistory[i] / maxLoss) * (H - 10) - 2;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Zero line
+  ctx.strokeStyle = '#2a2a4a';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(0, H - 2); ctx.lineTo(W, H - 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Label
+  ctx.fillStyle = '#555';
+  ctx.font = '10px monospace';
+  ctx.fillText('Loss', 4, 12);
+  ctx.fillText('0', 4, H - 4);
+}
+
+// ── Number line visualization ─────────────────────────────────────────���─────
+
+function updateNumberLine() {
+  if (!embeddings) return;
+  const embVals = embeddings.dataSync();
+  const nl = document.getElementById('numberline');
+  nl.innerHTML = '';
+
+  const vals = [];
+  for (let i = 1; i <= N; i++) vals.push(embVals[i]);
+
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals);
+  const range = maxV - minV || 1;
+
+  // Check if monotonically increasing
+  let mono = true;
+  for (let i = 0; i < vals.length - 1; i++) {
+    if (vals[i] >= vals[i + 1]) { mono = false; break; }
+  }
+
+  for (let i = 1; i <= N; i++) {
+    const v = embVals[i];
+    const normalised = (v - minV) / range;
+    const heightPx = Math.max(4, Math.round(normalised * 140));
+
+    // Check if this number's margin with next is satisfied
+    const marginOk = (i < N) ? (embVals[i + 1] - v >= MARGIN * 0.9) : true;
+
+    const col = document.createElement('div');
+    col.className = 'num-col';
+
+    const bar = document.createElement('div');
+    bar.className = 'num-bar' + (marginOk && i < N ? ' trained' : '');
+    bar.style.height = heightPx + 'px';
+    bar.title = `emb[${i}] = ${v.toFixed(3)}`;
+
+    const lbl = document.createElement('div');
+    lbl.className = 'num-label';
+    lbl.textContent = i;
+
+    col.appendChild(bar);
+    col.appendChild(lbl);
+    nl.appendChild(col);
+  }
+}
+
+// ── Probe display ───────────────────────────────────────────────────────────
+
+function renderProbes() {
+  const grid = document.getElementById('gen-grid');
+  grid.innerHTML = '';
+  if (!embeddings) return;
+
+  const embVals = embeddings.dataSync();
+
+  PROBE_PAIRS.forEach(([a, b]) => {
+    if (a > N || b > N) return;
+    const embA = embVals[a];
+    const embB = embVals[b];
+    const prediction = embB > embA ? '<' : '>';
+    const correct = (a < b) ? '<' : '>';
+    const isCorrect = prediction === correct;
+    const isAdjacent = Math.abs(a - b) === 1;
+
+    const div = document.createElement('div');
+    div.className = 'gen-item' + (isCorrect ? ' ok' : ' bad') + ((!isAdjacent) ? ' untrained' : '');
+
+    div.innerHTML = `
+      <div class="pair">${a} vs ${b} ${isAdjacent ? '(train)' : '<span style="color:#ffd700">★</span>'}</div>
+      <div class="pred ${isCorrect ? 'loss-good' : 'loss-bad'}">${a} ${prediction} ${b} ${isCorrect ? '✓' : '✗'}</div>
+      <div style="font-size:0.7em;color:#555">diff: ${(embB - embA).toFixed(2)}</div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+// ── Manual test ─────────────────────────────────────────────────────────────
+
+function testPair() {
+  const a = parseInt(document.getElementById('testA').value);
+  const b = parseInt(document.getElementById('testB').value);
+  const resultEl = document.getElementById('test-result');
+
+  if (!embeddings) {
+    resultEl.textContent = 'Train first!';
+    resultEl.className = 'test-result neutral';
+    return;
+  }
+  if (a < 1 || b < 1 || a > N || b > N || a === b) {
+    resultEl.textContent = `Use numbers 1–${N}, not equal`;
+    resultEl.className = 'test-result neutral';
+    return;
+  }
+
+  const embVals = embeddings.dataSync();
+  const embA = embVals[a], embB = embVals[b];
+  const diff = embB - embA;
+  const pred = diff > 0 ? '<' : '>';
+  const correct = a < b ? '<' : '>';
+  const ok = pred === correct;
+  const adjacent = Math.abs(a - b) === 1;
+
+  resultEl.textContent = `${a} ${pred} ${b}  (${ok ? '✓ correct' : '✗ wrong'})  diff=${diff.toFixed(3)}${adjacent ? '  [training pair]' : '  [★ unseen pair]'}`;
+  resultEl.className = 'test-result ' + (ok ? 'correct' : 'wrong');
+}
+
+// ── Training pairs display ──────────────────────────��────────────────────────
+
+function renderTrainingPairs() {
+  const container = document.getElementById('training-pairs');
+  container.innerHTML = '';
+  for (let i = 1; i < N; i++) {
+    const chip = document.createElement('span');
+    chip.className = 'pair-chip';
+    chip.textContent = `${i}<${i+1}`;
+    container.appendChild(chip);
+  }
+}
+
+// ── N change ─────────────────────────────────────────────────────────────────
+
+document.getElementById('nSelect').addEventListener('change', resetModel);
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+
+window.addEventListener('DOMContentLoaded', () => {
+  initModel();
+  // Trigger initial canvas size
+  setTimeout(() => drawLossChart(), 50);
+});
+</script>
+</body>
+</html>
+

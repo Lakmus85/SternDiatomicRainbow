@@ -1,0 +1,368 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+.game-header {
+    margin-bottom: 10px;
+}
+
+.info-panel {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f0f0f0;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    overflow: visible;
+}
+
+.counter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.label {
+    color: #666;
+}
+
+#mine-count, #timer {
+    color: #e74c3c;
+    min-width: 40px;
+    text-align: center;
+    background: #fff;
+    padding: 5px 10px;
+    border-radius: 5px;
+}
+
+.reset-btn {
+    font-size: 2.2em;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.1s;
+    line-height: 1;
+    padding: 2px 5px 8px 5px;
+    display: inline-block;
+}
+
+.reset-btn:hover {
+    transform: scale(1.1);
+}
+
+.reset-btn:active {
+    transform: scale(0.95);
+}
+
+.difficulty-selector {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.difficulty-btn {
+    padding: 10px 20px;
+    border: 2px solid #667eea;
+    background: white;
+    color: #667eea;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.3s;
+}
+
+.difficulty-btn:hover {
+    background: #f0f0f0;
+}
+
+.difficulty-btn.active {
+    background: #667eea;
+    color: white;
+}
+
+.solve-btn {
+    padding: 10px 20px;
+    border: 2px solid #27ae60;
+    background: white;
+    color: #27ae60;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.3s;
+    margin-left: 10px;
+}
+
+.solve-btn:hover {
+    background: #f0f0f0;
+}
+
+.solve-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#game-board {
+    display: inline-grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    padding: 0;
+}
+
+.col-labels {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    gap: 2px;
+    padding-left: 3px;
+}
+
+.col-label {
+    width: 30px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: bold;
+    color: #666;
+}
+
+.row-labels {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 3px;
+}
+
+.row-label {
+    width: 20px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: bold;
+    color: #666;
+}
+
+.game-board-grid {
+    grid-column: 2;
+    grid-row: 2;
+    display: inline-grid;
+    gap: 2px;
+    background: #999;
+    border: 3px solid #999;
+    border-radius: 5px;
+    user-select: none;
+}
+
+.cell {
+    width: 30px;
+    height: 30px;
+    background: #ddd;
+    border: 2px outset #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.1s;
+}
+
+.cell:hover:not(.revealed):not(.flagged) {
+    background: #eee;
+}
+
+.cell.revealed {
+    background: #ccc;
+    border: 1px solid #999;
+    cursor: default;
+}
+
+.cell.pressed {
+    background: #ddd;
+    border: 2px inset #fff;
+}
+
+.cell.mine {
+    background: #e6877d;
+}
+
+.cell.flagged {
+    background: #ecb04f;
+}
+
+.cell.flagged::before {
+    content: '🚩';
+}
+
+.cell.mine.revealed::before {
+    content: '💣';
+}
+
+.cell.number-1 { color: #0000ff; }
+.cell.number-2 { color: #008000; }
+.cell.number-3 { color: #ff0000; }
+.cell.number-4 { color: #000080; }
+.cell.number-5 { color: #800000; }
+.cell.number-6 { color: #008080; }
+.cell.number-7 { color: #000000; }
+.cell.number-8 { color: #808080; }
+
+/* ── Edit mode ─────────────────────────────────────────────────────────── */
+
+.edit-btn {
+    border-color: #e67e22;
+    color: #e67e22;
+}
+
+.edit-btn:hover {
+    background: #fef5ec;
+}
+
+.edit-btn.active {
+    background: #e67e22 !important;
+    color: white !important;
+}
+
+/* Cells in edit mode look like revealed but are still clickable */
+.cell.edit-mode {
+    cursor: crosshair;
+}
+
+/* Mine cell in edit mode — distinct amber so it's clear it's editable */
+.cell.edit-mine {
+    background: #f39c12;
+    border-color: #d68910;
+}
+
+.cell.edit-mine::before {
+    content: '💣';
+}
+
+/* Hover highlight in edit mode */
+.cell.edit-mode:hover {
+    filter: brightness(1.15);
+    outline: 2px solid #e67e22;
+}
+
+/* ── End edit mode ─────────────────────────────────────────────────────── */
+
+.nn-btn {
+    border-color: #8e44ad;
+    color: #8e44ad;
+    margin-left: 6px;
+}
+
+.nn-btn:hover:not(:disabled) {
+    background: #f5eef8;
+}
+
+.nn-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.nn-btn-danger {
+    border-color: #c0392b;
+    color: #c0392b;
+}
+
+.nn-btn-danger:hover:not(:disabled) {
+    background: #fdedec;
+}
+
+.nn-btn-active {
+    background: #8e44ad !important;
+    color: white !important;
+}
+
+#nn-heat-tooltip {
+    display: none;
+    position: fixed;
+    background: rgba(30, 30, 30, 0.88);
+    color: #fff;
+    padding: 4px 9px;
+    border-radius: 5px;
+    font-size: 12px;
+    pointer-events: none;
+    z-index: 9999;
+    white-space: nowrap;
+}
+
+#nn-status-bar {
+    min-height: 28px;
+    padding: 5px 10px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    background: #f5eef8;
+    border: 1px solid #d2b4de;
+    color: #6c3483;
+    font-size: 13px;
+    font-family: 'Segoe UI', monospace;
+    text-align: center;
+    transition: opacity 0.3s;
+    word-break: break-word;
+}
+
+#nn-status-bar:empty {
+    display: none;
+}
+
+/* ── End neural-network UI ─────────────────────────────────────────────── */
+
+.message {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 5px;
+    text-align: center;
+    font-size: 1.2em;
+    font-weight: bold;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transition: opacity 0.3s;
+}
+
+.message.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.message.win {
+    background: #2ecc71;
+    color: white;
+}
+
+.message.lose {
+    background: #e74c3c;
+    color: white;
+}

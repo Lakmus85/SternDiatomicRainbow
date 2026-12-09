@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minesweeper</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="game-header">
+            <div class="info-panel">
+                <div class="counter">
+                    <span class="label">Mines:</span>
+                    <span id="mine-count">10</span>
+                </div>
+                <button id="reset-btn" class="reset-btn">🙂</button>
+                <div class="counter">
+                    <span class="label">Time:</span>
+                    <span id="timer">000</span>
+                </div>
+            </div>
+            
+            <div class="difficulty-selector">
+                <button class="difficulty-btn active" data-difficulty="easy">Easy</button>
+                <button class="difficulty-btn" data-difficulty="medium">Medium</button>
+                <button class="difficulty-btn" data-difficulty="hard">Hard</button>
+                <button id="solve-btn" class="solve-btn">🤖 Solve</button>
+                <button id="edit-btn" class="solve-btn edit-btn">✏️ Edit</button>
+                <button id="undo-btn" class="solve-btn" disabled title="Undo last move (Ctrl+Z)">↩ Undo</button>
+                <button id="redo-btn" class="solve-btn" disabled title="Redo (Ctrl+Y)">↪ Redo</button>
+            </div>
+        </div>
+        
+        <div id="game-board" class="game-board"></div>
+        
+        <div id="message" class="message hidden"></div>
+    </div>
+    
+    <!-- TensorFlow.js (neural network engine) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+    <script src="script.js"></script>
+    <script src="solver.js"></script>
+    <script src="nn_solver.js"></script>
+</body>
+</html>

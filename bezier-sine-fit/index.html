@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bezier-Sine Curve Fitter</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Bezier-Sine Curve Fitter</h1>
+        
+        <div class="canvas-container">
+            <canvas id="canvas" width="800" height="400"></canvas>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="controlX">Control Point X: <span id="xValue">0.50</span></label>
+                <input type="range" id="controlX" min="0" max="1" step="0.01" value="0.5">
+            </div>
+            
+            <div class="control-group">
+                <label for="controlY">Control Point Y: <span id="yValue">1.00</span></label>
+                <input type="range" id="controlY" min="0" max="2" step="0.01" value="1">
+            </div>
+            
+            <div class="stats">
+                <div class="stat">
+                    <strong>Area Difference:</strong> <span id="areaDiff">0.0000</span>
+                </div>
+                <div class="stat">
+                    <strong>Current Parameters:</strong> x=<span id="currentX">0.50</span>, y=<span id="currentY">1.00</span>
+                </div>
+            </div>
+            
+            <div class="buttons">
+                <button id="optimizeBtn">🎯 Auto-Optimize</button>
+                <button id="resetBtn">↺ Reset</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
